@@ -2994,7 +2994,7 @@ export function buildGiveawayEntryHtml({
     subheading: `${monthLabel} Giveaway — ${plantName}`,
     body: `
       <p style="margin:0 0 20px;">Hey ${name},</p>
-      <p style="margin:0 0 20px;">You're officially entered for a chance to win a <strong>${plantName}</strong> this month. One lucky winner gets it shipped free to their door on <strong>July 1st</strong>.</p>
+      <p style="margin:0 0 20px;">You're officially entered for a chance to win a <strong>${plantName}</strong> this month. We draw one winner at random on the last day of the month, and the plant ships free to their door.</p>
 
       <table width="100%" cellpadding="0" cellspacing="0" style="background:#EFE7D6;border:1px solid #DED6C4;border-radius:10px;margin:0 0 28px;overflow:hidden;">
         <tr>
@@ -3017,6 +3017,17 @@ export function buildGiveawayEntryHtml({
         <p style="margin:0 0 20px;font-size:14px;color:#6B7E72;">It's free for all Plantet users — no purchase needed.</p>
         ${ctaBtn("Explore the Garden Log", `${siteUrl}/garden`)}
       </div>
+
+      <table width="100%" cellpadding="0" cellspacing="0" style="background:#EBF0E6;border:1px solid #C5D4BC;border-radius:10px;margin:28px 0 0;overflow:hidden;">
+        <tr>
+          <td style="padding:20px 24px;">
+            <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#6B7E72;">Reminders on your phone</p>
+            <p style="margin:0 0 12px;font-size:15px;color:#16201B;line-height:1.65;">Those watering reminders arrive as a notification only if you have the Plantet app. Install it once and your care schedule nudges you each morning — nothing to set up, and it's the same free account you already have.</p>
+            <p style="margin:0 0 18px;font-size:14px;color:#6B7E72;">Reading this on your phone? The link below opens the right store automatically.</p>
+            ${ctaBtn("Get the Plantet app", `${siteUrl}/app`)}
+          </td>
+        </tr>
+      </table>
     `,
     footerNote: "You're receiving this because you entered the Plantet monthly giveaway.",
   });

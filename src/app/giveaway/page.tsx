@@ -47,6 +47,13 @@ export default async function GiveawayPage() {
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   );
 
+  // push_tokens isn't in the generated Database types yet, so it needs an
+  // untyped client — same approach as src/lib/push.ts.
+  const untypedAdmin = createAdminClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  );
+
   // Current month giveaway + next month teaser + past winners (last 3 months)
   const [{ data: giveaway }, { count: entryCount }, { data: nextGiveaway }, { data: pastGiveaways }] = await Promise.all([
     supabase.from("giveaway_months").select("*, sponsor_name, sponsor_username, sponsor_logo_url, sponsor_message").eq("month", month).single(),
@@ -85,11 +92,12 @@ export default async function GiveawayPage() {
   let bonusEntriesThisMonth = 0;
   let savedAddress: { name: string; line1: string; line2?: string; city: string; state: string; zip: string; country: string } | null = null;
   let emailOptedIn = false;
+  let hasPushToken = false;
 
   if (user) {
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
-    const [{ data: entry }, { data: sponsorReq }, { data: profile }, { data: bonusActivations }] = await Promise.all([
+    const [{ data: entry }, { data: sponsorReq }, { data: profile }, { data: bonusActivations }, { data: pushToken }] = await Promise.all([
       giveaway
         ? supabase.from("giveaway_entries").select("id").eq("user_id", user.id).eq("month", month).single()
         : Promise.resolve({ data: null }),
@@ -98,6 +106,8 @@ export default async function GiveawayPage() {
       admin.from("referral_activations").select("type")
         .eq("referrer_id", user.id)
         .gte("activated_at", monthStart),
+      // Used to suppress the "get the app" nudge for people who already installed it.
+      untypedAdmin.from("push_tokens").select("id").eq("user_id", user.id).limit(1).maybeSingle(),
     ]);
 
     alreadyEntered = !!entry;
@@ -107,6 +117,7 @@ export default async function GiveawayPage() {
     );
     savedAddress = (profile?.saved_shipping_address as typeof savedAddress) ?? null;
     emailOptedIn = profile?.email_marketing_opt_in ?? false;
+    hasPushToken = !!pushToken;
 
     // Backfill referral code for existing users who signed up before this feature
     if (profile?.referral_code) {
@@ -230,7 +241,7 @@ export default async function GiveawayPage() {
                     </p>
                   </div>
                 ) : (
-                  <EnterButton monthLabel={monthLabel} initialEntered={alreadyEntered} referralCode={referralCode} savedAddress={savedAddress} emailOptedIn={emailOptedIn} />
+                  <EnterButton monthLabel={monthLabel} initialEntered={alreadyEntered} referralCode={referralCode} savedAddress={savedAddress} emailOptedIn={emailOptedIn} hasPushToken={hasPushToken} />
                 )}
               </div>
             </div>

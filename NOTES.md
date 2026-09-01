@@ -2274,3 +2274,68 @@ Verified: `npx tsc --noEmit` clean, `npx next build` passes.
 pulls the 5 newest posts sharing the same `post_type` (`discussion`, `help`,
 `show_and_tell`). A fig thread will surface under a currant thread. Real
 relevance would need title/tag keyword matching.
+
+---
+
+## 2026-09-01 — August winner announcement, September giveaway launch, app/push push
+
+### Broadcast (commit `5356ac6`, deployed)
+**Changed:** `src/app/admin/broadcast/page.tsx`
+- Replaced the pre-filled `FELCO_DRAFT` with `SEPTEMBER_DRAFT`: announces
+  @elgatodiablo as August's Panache Tiger Fig winner and launches the September
+  Pakistan Mulberry giveaway. CTA "Enter to Win" → `/giveaway`, referral block on.
+- Signed "The Plantet Team" — new standing rule: keep Mason's personal name out
+  of outbound email unless it's genuinely useful for that message.
+
+### Giveaway funnel fix (commit `938581f`, deployed)
+**Changed:** `src/app/giveaway/page.tsx`
+- Logged-out primary CTA was "Sign in to Enter" → `/login`, a dead end for cold
+  social traffic with no account. Now "Sign up free to enter" → `/signup`, with
+  "Already have an account? Sign in" → `/login?redirectTo=/giveaway` demoted to
+  the secondary line, plus a "Free to enter. US shipping address required." note
+  so the address step isn't a surprise mid-funnel.
+
+### App / push notification prompts (this commit)
+Rationale: the Capacitor app points `server.url` at the live site, so its only
+unique capability is push. Pitch is "watering reminders on your phone", not
+"download our app". Deliberately placed *after* entry so it never competes with
+the giveaway conversion the ad budget is buying.
+
+**Changed:** `src/lib/email.ts` — `buildGiveawayEntryHtml`
+- **Bug fix (was live):** the entry confirmation said the plant ships "on **July
+  1st**", hardcoded. Every September entrant was being given the wrong draw date.
+  Now reads "We draw one winner at random on the last day of the month."
+- Added a "Reminders on your phone" block after the Garden Log card with a
+  "Get the Plantet app" CTA → `/app` (which server-side redirects to the correct
+  store by user-agent, QR code on desktop).
+
+**Changed:** `src/app/giveaway/enter-button.tsx`
+- New `hasPushToken` prop and an `isNative` state resolved via dynamic
+  `import("@capacitor/core")` → `Capacitor.isNativePlatform()`, initialised to
+  `null` so the card can't flash inside the native app before detection lands.
+- Post-entry state now renders a "Watering reminders on your phone" card beneath
+  the referral card, shown only when `isNative === false && !hasPushToken`.
+
+**Changed:** `src/app/giveaway/page.tsx`
+- Added a `push_tokens` lookup to the existing `Promise.all` and threaded
+  `hasPushToken` into `<EnterButton>`.
+- `push_tokens` is missing from the generated `Database` types, so it needed a
+  second untyped admin client (`untypedAdmin`) — same approach `src/lib/push.ts`
+  already uses. Regenerating Supabase types would remove the need for it.
+
+Verified: `npx tsc --noEmit` clean. `npx eslint` on the three files reports only
+the pre-existing `react-hooks/purity` error at `giveaway/page.tsx` (Math.random
+in referral-code backfill, confirmed pre-existing via git stash) and pre-existing
+unused-var warnings in `email.ts`.
+
+**SQL to run:** none.
+**Env vars added/changed:** none.
+
+### Open follow-ups
+- Signup ends at `/verify-email` and returns through `/auth/callback`, so a new
+  account does **not** land back on `/giveaway` after verifying — they get
+  dropped at the dashboard. Next real conversion gain on this funnel.
+- Winner notification stays **manual by choice** — `giveaway-save-winner` writes
+  `winner_user_id` and sends nothing. Do not build this into the admin panel.
+- Bonus giveaway entries for installing the app were deferred to October;
+  changing entry mechanics mid-month contradicts the published rules.

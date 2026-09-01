@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, CheckCircle2, Copy, Check, MapPin } from "lucide-react";
+import { Loader2, CheckCircle2, Copy, Check, MapPin, Bell } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 
@@ -25,6 +25,8 @@ interface Props {
   referralCode?: string | null;
   savedAddress?: ShippingAddress | null;
   emailOptedIn?: boolean;
+  /** True when the user already has a registered push token, i.e. the app is installed. */
+  hasPushToken?: boolean;
 }
 
 const US_STATES = [
@@ -53,9 +55,11 @@ function isUSAddress(addr: ShippingAddress): boolean {
   return US_STATES.includes(state) || !!US_STATE_NAMES[state];
 }
 
-export function EnterButton({ monthLabel, initialEntered, referralCode, savedAddress, emailOptedIn = false }: Props) {
+export function EnterButton({ monthLabel, initialEntered, referralCode, savedAddress, emailOptedIn = false, hasPushToken = false }: Props) {
   const router = useRouter();
   const [entered, setEntered] = useState(initialEntered);
+  // null until we know — prevents the "get the app" card flashing inside the app itself.
+  const [isNative, setIsNative] = useState<boolean | null>(null);
   const [isPending, startTransition] = useTransition();
   const [copied, setCopied] = useState(false);
   const [agreedToRules, setAgreedToRules] = useState(false);
@@ -66,6 +70,21 @@ export function EnterButton({ monthLabel, initialEntered, referralCode, savedAdd
   );
   const [savingAddress, setSavingAddress] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof ShippingAddress, string>>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { Capacitor } = await import("@capacitor/core");
+        if (!cancelled) setIsNative(Capacitor.isNativePlatform());
+      } catch {
+        if (!cancelled) setIsNative(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const showAppCard = isNative === false && !hasPushToken;
 
   function handleCopy() {
     if (!referralCode) return;
@@ -162,6 +181,24 @@ export function EnterButton({ monthLabel, initialEntered, referralCode, savedAdd
               {copied ? <Check size={12} /> : <Copy size={12} />}
               {copied ? "Copied!" : "Copy referral link"}
             </button>
+          </div>
+        )}
+        {showAppCard && (
+          <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+              <Bell size={13} className="text-leaf" />
+              Watering reminders on your phone
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Your care schedule can nudge you each morning — but those reminders only arrive as
+              notifications through the Plantet app. Same free account, nothing to set up.
+            </p>
+            <Link
+              href="/app"
+              className="inline-flex items-center text-xs font-medium px-3 py-1.5 rounded-md border border-border hover:bg-accent transition-colors"
+            >
+              Get the app
+            </Link>
           </div>
         )}
       </div>
