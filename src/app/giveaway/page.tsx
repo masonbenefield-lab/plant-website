@@ -216,12 +216,17 @@ export default async function GiveawayPage() {
               <div className="pt-2">
                 {!user ? (
                   <div className="space-y-2">
-                    <Link href="/login" className={cn(buttonVariants({ size: "lg" }), "bg-leaf hover:bg-forest text-white px-10 text-base")}>
-                      Sign in to Enter
+                    {/* Most visitors here arrive from social with no account, so the
+                        primary action is signup — sending them to /login is a dead end. */}
+                    <Link href="/signup" className={cn(buttonVariants({ size: "lg" }), "bg-leaf hover:bg-forest text-white px-10 text-base")}>
+                      Sign up free to enter
                     </Link>
                     <p className="text-xs text-muted-foreground">
-                      Don&apos;t have an account?{" "}
-                      <Link href="/signup" className="underline hover:text-foreground">Sign up free</Link>
+                      Already have an account?{" "}
+                      <Link href="/login?redirectTo=/giveaway" className="underline hover:text-foreground">Sign in</Link>
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Free to enter. US shipping address required.
                     </p>
                   </div>
                 ) : (
