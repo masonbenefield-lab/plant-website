@@ -25,10 +25,19 @@ function isValidUSState(state: string): boolean {
   return US_STATES.has(s) || US_STATE_NAMES.has(s);
 }
 
-export async function POST() {
+export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  // Body is optional — older clients POST with no body at all.
+  let emailOptIn = false;
+  try {
+    const body = await request.json() as { emailOptIn?: boolean };
+    emailOptIn = body?.emailOptIn === true;
+  } catch {
+    // no body, leave the default
+  }
 
   // Check eligibility via saved shipping address
   const { data: profile } = await supabase
@@ -48,6 +57,17 @@ export async function POST() {
   }
   if (!isValidUSState(addr.state)) {
     return NextResponse.json({ error: "This giveaway is open to US residents only." }, { status: 403 });
+  }
+
+  // Marketing opt-in used to be a fire-and-forget PATCH to /api/profile/update
+  // from the client, which 400s without a username and silently never saved.
+  // Write the single column here instead — never a whole-row update, and only
+  // ever true, so this can't clear an opt-in the user made somewhere else.
+  if (emailOptIn) {
+    await supabase
+      .from("profiles")
+      .update({ email_marketing_opt_in: true })
+      .eq("id", user.id);
   }
 
   const month = new Date().toISOString().slice(0, 7);

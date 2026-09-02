@@ -97,14 +97,11 @@ export function EnterButton({ monthLabel, initialEntered, referralCode, savedAdd
 
   function doEnter() {
     startTransition(async () => {
-      if (!emailOptedIn && emailOptIn) {
-        fetch("/api/profile/update", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email_marketing_opt_in: true }),
-        }).catch(() => {});
-      }
-      const res = await fetch("/api/giveaway/enter", { method: "POST" });
+      const res = await fetch("/api/giveaway/enter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ emailOptIn: !emailOptedIn && emailOptIn }),
+      });
       const json = await res.json();
       if (!res.ok) {
         toast.error(json.error ?? "Something went wrong");

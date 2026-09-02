@@ -2339,3 +2339,55 @@ unused-var warnings in `email.ts`.
   `winner_user_id` and sends nothing. Do not build this into the admin panel.
 - Bonus giveaway entries for installing the app were deferred to October;
   changing entry mechanics mid-month contradicts the published rules.
+
+---
+
+## 2026-09-02 — Giveaway email opt-in never saved (fix)
+
+**Bug:** the "email me about Plantet" checkbox on `/giveaway` had never worked.
+`enter-button.tsx` fire-and-forgot a `PATCH /api/profile/update` carrying only
+`{ email_marketing_opt_in: true }`. That route requires a `username` and returns
+400 without one, and the client's `.catch(() => {})` swallowed the failure. No
+data was lost (the write never landed) but no entrant who ticked the box was
+ever actually opted in — the broadcast list has been undercounting since the
+checkbox shipped. Past entrants can't be recovered; this stops the leak.
+
+`/api/profile/update` is a whole-row overwrite by design (see the note at the
+top of `api/profile/shipping-return/route.ts`), so a partial PATCH to it was
+never the right call regardless of the 400.
+
+**Changed:** `src/app/api/giveaway/enter/route.ts`
+- `POST()` → `POST(request: Request)`, reading an optional `{ emailOptIn }` body.
+  Parsed in a try/catch because older clients POST with no body at all.
+- When true, writes `email_marketing_opt_in: true` as a single-column update on
+  the user's own row. Only ever writes `true`, so it can't clear an opt-in made
+  from the account page. Runs before the entry insert so the duplicate-entry
+  (`already: true`) path still honours it.
+
+**Changed:** `src/app/giveaway/enter-button.tsx`
+- Dropped the broken `/api/profile/update` call; the opt-in now rides along in
+  the `/api/giveaway/enter` body.
+
+Verified: `npx tsc --noEmit` clean, `npx next build` passes. `npx eslint` on both
+files reports only the two pre-existing `no-explicit-any` errors in the enter
+route (`(profile as any).display_name` / `.referral_code`).
+
+**SQL to run:** none.
+**Env vars added/changed:** none.
+
+### Push notification audit (2026-09-02, no code changes)
+Checked in response to "is there anything I need to do for the push?" — the
+infrastructure is fine: hourly `care-push` cron in `vercel.json`, permission
+requested on app launch, first token registration auto-sets
+`care_push_reminders`, `/app` redirects by user-agent.
+
+Live numbers at time of check: 4 push tokens across 2 distinct users, **all
+iOS, zero Android** despite Play being live since ~July. 1 of those 2 users has
+an active scheduled garden plant.
+
+Two things worth remembering:
+- **A care push needs at least one active garden plant with a care interval.**
+  Installing the app alone sends nothing. Other pushes (outbid, auction close,
+  new message, frost alert) do fire without plants.
+- Zero Android tokens is unexplained. Could be genuine (low install volume), but
+  permission + registration has not been confirmed on a physical Android device.
