@@ -57,9 +57,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No matching orders found" }, { status: 404 });
   }
 
-  // Only update orders where the target status is a forward move
+  // Only update paid orders where the target status is a forward move
   const eligibleIds = currentOrders
-    .filter((o) => STATUS_RANK[status] > STATUS_RANK[o.status])
+    .filter((o) => o.status !== "pending" && STATUS_RANK[status] > STATUS_RANK[o.status])
     .map((o) => o.id);
 
   if (eligibleIds.length === 0) {

@@ -618,6 +618,8 @@ export default async function OrdersPage({
     .from("orders")
     .select("*", { count: "exact" })
     .eq("seller_id", user.id)
+    // Unpaid fixed-price checkouts aren't sales yet; auction wins awaiting payment are
+    .or("status.neq.pending,auction_id.not.is.null")
     .order("created_at", { ascending: false });
 
   if (activeStatus) salesQuery = salesQuery.eq("status", activeStatus as import("@/lib/order-types").OrderStatus);

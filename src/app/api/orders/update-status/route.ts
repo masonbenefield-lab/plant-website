@@ -30,6 +30,11 @@ export async function POST(request: Request) {
 
   if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
 
+  // Only Stripe can mark an order paid, so sellers can't fulfil one that's still unpaid
+  if (order.status === "pending") {
+    return NextResponse.json({ error: "This order hasn't been paid yet" }, { status: 400 });
+  }
+
   // Sellers may only advance status forward through the fulfillment flow
   const STATUS_RANK: Record<string, number> = { pending: 0, paid: 1, shipped: 2, delivered: 3 };
   const currentRank = STATUS_RANK[order.status] ?? -1;

@@ -170,7 +170,7 @@ export default async function AdminOrdersPage({
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColor[o.status] ?? "bg-muted text-muted-foreground"}`}>
-                        {o.status}
+                        {o.status === "pending" ? "awaiting payment" : o.status}
                       </span>
                       {stuck && (
                         <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400">

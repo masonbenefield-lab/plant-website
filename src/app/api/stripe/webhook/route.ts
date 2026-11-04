@@ -3,53 +3,13 @@ import { getStripe } from "@/lib/stripe";
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { sendOrderConfirmation, sendNewOrderAlert, sendLowStockAlert, sendOversellRefund } from "@/lib/email";
+import { restoreListingStock } from "@/lib/order-stock";
 
 function adminClient() {
   return createSupabaseAdmin<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   );
-}
-
-async function restoreListingStock(
-  supabase: ReturnType<typeof adminClient>,
-  listingId: string,
-  qty: number,
-  inventoryId?: string | null
-) {
-  const { data: listing } = await supabase
-    .from("listings")
-    .select("quantity, status")
-    .eq("id", listingId)
-    .single();
-  if (!listing) return;
-
-  await supabase
-    .from("listings")
-    .update({
-      quantity: listing.quantity + qty,
-      // Re-activate if the purchase marked it sold_out; leave seller-paused listings alone
-      ...(listing.status === "sold_out" ? { status: "active" } : {}),
-    })
-    .eq("id", listingId);
-
-  if (inventoryId) {
-    const { data: inv } = await supabase
-      .from("inventory")
-      .select("quantity, listing_quantity")
-      .eq("id", inventoryId)
-      .single();
-    if (inv) {
-      await supabase
-        .from("inventory")
-        .update({
-          quantity: inv.quantity + qty,
-          listing_quantity: Math.max(0, (inv.listing_quantity ?? 0) + qty),
-          listing_id: listingId,
-        })
-        .eq("id", inventoryId);
-    }
-  }
 }
 
 export async function POST(request: Request) {
@@ -89,14 +49,27 @@ export async function POST(request: Request) {
         }).catch((err) => console.error("[StripeTax] Failed to record transaction:", err));
       }
 
-      // Delete any other pending orders from the same buyer for the same item (ghost duplicates)
-      await supabase
-        .from("orders")
-        .delete()
-        .eq("buyer_id", order.buyer_id)
-        .eq("status", "pending")
-        .neq("id", order.id)
-        .eq(order.listing_id ? "listing_id" : "auction_id", order.listing_id ?? order.auction_id ?? "");
+      // Clear other pending orders from the same buyer for the same item (ghost duplicates).
+      // Canceling a listing order's PI fires payment_intent.canceled, which deletes the
+      // order and returns its held stock. If the cancel fails, expire-pending-orders retries.
+      if (order.listing_id || order.auction_id) {
+        const { data: ghosts } = await supabase
+          .from("orders")
+          .select("id, auction_id, stripe_payment_intent_id")
+          .eq("buyer_id", order.buyer_id)
+          .eq("status", "pending")
+          .neq("id", order.id)
+          .eq(order.listing_id ? "listing_id" : "auction_id", (order.listing_id ?? order.auction_id)!);
+
+        for (const ghost of ghosts ?? []) {
+          if (ghost.stripe_payment_intent_id) {
+            await getStripe().paymentIntents.cancel(ghost.stripe_payment_intent_id).catch(() => {});
+          }
+          if (ghost.auction_id) {
+            await supabase.from("orders").delete().eq("id", ghost.id);
+          }
+        }
+      }
 
       let plantName = "your plant";
       let emailItems: { name: string; quantity: number }[] | undefined;
@@ -235,7 +208,10 @@ export async function POST(request: Request) {
     }
   }
 
-  if (event.type === "payment_intent.payment_failed" || event.type === "payment_intent.canceled") {
+  // payment_intent.payment_failed is deliberately ignored: the buyer can retry on the same
+  // PI, so removing the order on a decline would leave a successful retry with no order.
+  // Unpaid orders are released by the expire-pending-orders cron.
+  if (event.type === "payment_intent.canceled") {
     const pi = event.data.object;
     const { data: order } = await supabase
       .from("orders")

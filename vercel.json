@@ -5,6 +5,10 @@
       "schedule": "* * * * *"
     },
     {
+      "path": "/api/cron/expire-pending-orders",
+      "schedule": "*/15 * * * *"
+    },
+    {
       "path": "/api/cron/cleanup-listings",
       "schedule": "0 2 * * *"
     },
