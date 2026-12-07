@@ -2399,3 +2399,5 @@ Two things worth remembering:
 - SQL to run BEFORE deploying: `supabase/migrations/030_seller_milestone_emails.sql` (saving account settings fails without the new column).
 - No environment variables added.
 - 2026-12-07: feedback@plantet.shop alias added to admin@plantet.shop, migration 030 run in Supabase, feature committed and deployed.
+- 2026-12-07: seller emails now sent from feedback@plantet.shop (418de29). almost_live now fires for any listing without Stripe, not just active ones (b43b2ec). Cleared the seeded markers for thenextgardener (signed up 2026-12-07) so the automated emails treat them as new.
+- 2026-12-07: one-time recent-sellers send done (pacificrootscollective, plantxshop); removed src/app/api/admin/seller-emails.
