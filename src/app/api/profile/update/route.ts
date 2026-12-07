@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { username, display_name, bio, avatar_url, location, banner_url, show_follower_count, shipping_days, shipping_days_max, return_policy_type, return_policy_notes, vacation_mode, vacation_until, offers_enabled, announcement, announcement_expires_at, email_marketing_opt_in, daily_care_emails, care_push_reminders, postal_code, frost_alerts, social_links } = await request.json() as {
+  const { username, display_name, bio, avatar_url, location, banner_url, show_follower_count, shipping_days, shipping_days_max, return_policy_type, return_policy_notes, vacation_mode, vacation_until, offers_enabled, announcement, announcement_expires_at, email_marketing_opt_in, daily_care_emails, seller_milestone_emails, care_push_reminders, postal_code, frost_alerts, social_links } = await request.json() as {
     username: string;
     display_name?: string | null;
     bio?: string;
@@ -29,6 +29,7 @@ export async function POST(request: Request) {
     announcement_expires_at?: string | null;
     email_marketing_opt_in?: boolean;
     daily_care_emails?: boolean;
+    seller_milestone_emails?: boolean;
     care_push_reminders?: boolean;
     postal_code?: string | null;
     frost_alerts?: boolean;
@@ -98,6 +99,7 @@ export async function POST(request: Request) {
       announcement_expires_at: announcement ? (announcement_expires_at ?? null) : null,
       email_marketing_opt_in: email_marketing_opt_in ?? false,
       daily_care_emails: daily_care_emails ?? true,
+      seller_milestone_emails: seller_milestone_emails ?? true,
       care_push_reminders: care_push_reminders ?? false,
       postal_code: postalClean || null,
       frost_alerts: frost_alerts ?? true,

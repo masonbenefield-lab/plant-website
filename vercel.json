@@ -53,6 +53,10 @@
       "schedule": "0 10 * * *"
     },
     {
+      "path": "/api/cron/seller-milestones",
+      "schedule": "30 * * * *"
+    },
+    {
       "path": "/api/cron/cleanup-unconfirmed",
       "schedule": "30 3 * * *"
     }

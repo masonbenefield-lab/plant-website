@@ -3632,3 +3632,158 @@ export async function sendTradeDeclined({
     html,
   });
 }
+
+// ─── Seller milestone emails ─────────────────────────────────────────────────
+// Lifecycle emails to sellers, sent by cron/seller-milestones (see lib/seller-milestones
+// for who gets what, when). Not marketing, so they ignore email_marketing_opt_in and have
+// their own opt-out. Replies go to a real inbox because two of them ask for feedback.
+
+const FEEDBACK_REPLY_TO = "feedback@plantet.shop";
+
+export const SELLER_MILESTONES = [
+  "almost_live",
+  "live",
+  "listing_checkin",
+  "first_order",
+  "first_shipment",
+  "recent_checkin",
+] as const;
+
+export type SellerMilestone = (typeof SELLER_MILESTONES)[number];
+
+export function buildSellerMilestoneEmail({
+  milestone,
+  username,
+  displayName,
+  userId,
+}: {
+  milestone: SellerMilestone;
+  username: string;
+  displayName?: string | null;
+  userId: string;
+}): { subject: string; html: string } {
+  const siteUrl = siteBase();
+  const name = escapeHtml(displayName ?? username);
+  const p = (text: string) => `<p style="margin:0 0 16px;">${text}</p>`;
+  const bullets = (items: string[]) =>
+    `<ul style="margin:0 0 16px;padding-left:20px;">${items.map((item) => `<li style="margin:0 0 8px;">${item}</li>`).join("")}</ul>`;
+  const signoff = `<p style="margin:24px 0 0;">Happy growing,<br>The Plantet Team</p>`;
+  const replyAsk = p("Just hit reply. Even one sentence helps, and we read every response.");
+
+  const emails: Record<SellerMilestone, { subject: string; heading: string; subheading: string; body: string }> = {
+    almost_live: {
+      subject: "One step left before buyers can see your plants",
+      heading: `Almost there, ${name}`,
+      subheading: "Connect payments to go live",
+      body: `
+        ${p("Your listing is saved, but buyers can't see it or buy it until you connect a Stripe account. That's how you get paid for your sales.")}
+        ${p("Once it's connected, your listings show up in the shop automatically.")}
+        ${ctaBtn("Set up payments", `${siteUrl}/account#seller-payments`)}
+        ${signoff}
+      `,
+    },
+    live: {
+      subject: "Your plants are live on Plantet 🌱",
+      heading: `You're live, ${name}! 🌱`,
+      subheading: "Buyers can now find and buy your plants",
+      body: `
+        ${p("A few things help a new shop get its first sale:")}
+        ${bullets([
+          "<strong>Share your shop link</strong> with your plant friends and on social. Your first buyers often come from people who already know you.",
+          "<strong>Use clear, well-lit photos</strong> that show the plant's actual size and condition.",
+          "<strong>Set your shipping times and return policy</strong> in your account settings so buyers know what to expect.",
+        ])}
+        ${p("Stuck on anything? Just reply to this email.")}
+        ${ctaBtn("View my shop", `${siteUrl}/sellers/${encodeURIComponent(username)}`)}
+        ${signoff}
+      `,
+    },
+    listing_checkin: {
+      subject: "How was listing your first plants?",
+      heading: `How did it go, ${name}?`,
+      subheading: "We'd love your honest take",
+      body: `
+        ${p("You've got plants on Plantet, and we'd love to hear how that went while it's fresh.")}
+        ${p("<strong>What was the most confusing or annoying part?</strong> And <strong>what's one thing that would have made it easier?</strong>")}
+        ${replyAsk}
+        ${signoff}
+      `,
+    },
+    first_order: {
+      subject: "You made your first sale on Plantet! 🎉",
+      heading: `Your first sale, ${name}! 🎉`,
+      subheading: "Here's how to get it there healthy",
+      body: `
+        ${p("Congratulations! You'll find the buyer's address and order details in your sales. A few tips for shipping live plants:")}
+        ${bullets([
+          "<strong>Check the forecast</strong> at both ends before you ship, and watch for freezing or very hot weather.",
+          "<strong>Ship early in the week</strong> so the plant doesn't sit in a warehouse over the weekend.",
+          "<strong>Secure the soil and stems.</strong> Wrap the pot or roots, support the plant, and fill the empty space so nothing shifts.",
+          "<strong>Add your tracking number</strong> to the order. We'll email it to your buyer automatically.",
+        ])}
+        ${ctaBtn("View my order", `${siteUrl}/orders?tab=sales`)}
+        ${signoff}
+      `,
+    },
+    first_shipment: {
+      subject: "How did your first shipment go?",
+      heading: `How did it go, ${name}?`,
+      subheading: "You've shipped your first Plantet order",
+      body: `
+        ${p("Getting your first order out the door is a big step, and we'd love to hear how it went.")}
+        ${p("<strong>What was the hardest part: managing the order, shipping it, or getting paid?</strong> And <strong>what's one thing we could do to make it easier?</strong>")}
+        ${replyAsk}
+        ${signoff}
+      `,
+    },
+    recent_checkin: {
+      subject: "How's selling on Plantet going so far?",
+      heading: `Thanks for selling with us, ${name}`,
+      subheading: "We'd love your honest take",
+      body: `
+        ${p("You're one of the newest sellers on Plantet, and thank you for that. Your experience is the best guide we have for what to improve.")}
+        ${p("<strong>What was the most confusing or annoying part of getting set up and listing your plants?</strong> And <strong>what's one thing that would have made it easier?</strong>")}
+        ${replyAsk}
+        ${signoff}
+      `,
+    },
+  };
+
+  const { subject, heading, subheading, body } = emails[milestone];
+  return {
+    subject,
+    html: emailBase({
+      title: subject,
+      heading,
+      subheading,
+      body,
+      footerNote: "You're receiving this because you sell on Plantet.",
+      unsubLink: `${unsubUrl(userId)}&list=seller`,
+    }),
+  };
+}
+
+export async function sendSellerMilestoneEmail({
+  recipientEmail,
+  milestone,
+  username,
+  displayName,
+  userId,
+}: {
+  recipientEmail: string;
+  milestone: SellerMilestone;
+  username: string;
+  displayName?: string | null;
+  userId: string;
+}) {
+  const { subject, html } = buildSellerMilestoneEmail({ milestone, username, displayName, userId });
+  const resend = getResend();
+  const { error } = await resend.emails.send({
+    from: FROM,
+    replyTo: FEEDBACK_REPLY_TO,
+    to: recipientEmail,
+    subject,
+    html,
+  });
+  if (error) throw new Error(error.message);
+}

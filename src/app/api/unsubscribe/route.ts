@@ -56,9 +56,12 @@ export async function GET(request: Request) {
     });
   }
 
+  // Seller milestone emails have their own opt-out, separate from the marketing digest.
+  const isSellerList = searchParams.get("list") === "seller";
+
   const { error } = await admin
     .from("profiles")
-    .update({ email_marketing_opt_in: false })
+    .update(isSellerList ? { seller_milestone_emails: false } : { email_marketing_opt_in: false })
     .eq("id", uid);
 
   if (error) {
@@ -70,7 +73,9 @@ export async function GET(request: Request) {
   return new NextResponse(
     html(
       "You've been unsubscribed",
-      "You'll no longer receive monthly plant digests from Plantet. You can re-enable this anytime from your account settings.",
+      isSellerList
+        ? "You'll no longer receive seller tips and check-ins from Plantet. You'll still get alerts about your orders. You can re-enable this anytime from your account settings."
+        : "You'll no longer receive monthly plant digests from Plantet. You can re-enable this anytime from your account settings.",
       true
     ),
     { status: 200, headers: { "Content-Type": "text/html" } }

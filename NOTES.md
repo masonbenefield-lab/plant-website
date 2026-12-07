@@ -2391,3 +2391,11 @@ Two things worth remembering:
   new message, frost alert) do fire without plants.
 - Zero Android tokens is unexplained. Could be genuine (low install volume), but
   permission + registration has not been confirmed on a physical Android device.
+
+## 2026-11-04 — Seller milestone emails (built, NOT yet deployed)
+- Added lifecycle emails to sellers: almost_live, live, listing_checkin, first_order, first_shipment, plus one-time recent_checkin. Feedback replies go to feedback@plantet.shop.
+- New: `src/lib/seller-milestones.ts` (who gets what, when), `src/app/api/cron/seller-milestones/route.ts` (hourly at :30), `src/app/api/admin/seller-emails/route.ts` (admin test send + one-time send to recent sellers).
+- Changed: `src/lib/email.ts`, `src/app/api/unsubscribe/route.ts` (`list=seller`), `src/app/api/profile/update/route.ts`, `src/app/account/account-form.tsx` (settings toggle), `vercel.json`.
+- SQL to run BEFORE deploying: `supabase/migrations/030_seller_milestone_emails.sql` (saving account settings fails without the new column).
+- No environment variables added.
+- 2026-12-07: feedback@plantet.shop alias added to admin@plantet.shop, migration 030 run in Supabase, feature committed and deployed.
