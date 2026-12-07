@@ -3644,6 +3644,7 @@ const FEEDBACK_REPLY_TO = "feedback@plantet.shop";
 
 export const SELLER_MILESTONES = [
   "almost_live",
+  "stripe_reminder",
   "live",
   "listing_checkin",
   "first_order",
@@ -3681,6 +3682,19 @@ export function buildSellerMilestoneEmail({
         ${p("Your listing is saved, but buyers can't see it or buy it until you connect a Stripe account. That's how you get paid for your sales.")}
         ${p("Once it's connected, your listings show up in the shop automatically.")}
         ${ctaBtn("Set up payments", `${siteUrl}/account#seller-payments`)}
+        ${signoff}
+      `,
+    },
+    stripe_reminder: {
+      subject: "Buyers still can't see your plants on Plantet",
+      heading: `Your plants are hidden, ${name}`,
+      subheading: "Connect payments so buyers can find them",
+      body: `
+        ${p("Your listings are saved, but they won't appear in the shop until you connect a Stripe account. Right now, buyers can't find or buy them.")}
+        ${p("Stripe is how you get paid for your sales. Once it's connected, your listings show up in the shop automatically, and you don't need to relist anything.")}
+        ${ctaBtn("Set up payments", `${siteUrl}/account#seller-payments`)}
+        ${p("Stuck on a step, or unsure about Stripe? Just reply to this email and we'll help.")}
+        ${p("This is the only reminder we'll send about it.")}
         ${signoff}
       `,
     },

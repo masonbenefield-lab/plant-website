@@ -2401,3 +2401,4 @@ Two things worth remembering:
 - 2026-12-07: feedback@plantet.shop alias added to admin@plantet.shop, migration 030 run in Supabase, feature committed and deployed.
 - 2026-12-07: seller emails now sent from feedback@plantet.shop (418de29). almost_live now fires for any listing without Stripe, not just active ones (b43b2ec). Cleared the seeded markers for thenextgardener (signed up 2026-12-07) so the automated emails treat them as new.
 - 2026-12-07: one-time recent-sellers send done (pacificrootscollective, plantxshop); removed src/app/api/admin/seller-emails.
+- 2026-12-07: added stripe_reminder seller email: one follow-up 7 days after almost_live if Stripe still not connected, then never again. Existing no-Stripe sellers (seeded almost_live 2026-12-07) get it around 2026-12-14.

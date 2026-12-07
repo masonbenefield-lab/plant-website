@@ -38,6 +38,18 @@ export function nextSellerMilestone(seller: SellerProgress, now: number): Seller
     // Any listing counts here, even one marked sold out: without Stripe nothing they
     // list can be bought, so they need this nudge whatever its status.
     if (seller.listingCount > 0 && !seller.stripeOnboarded && !sent.live && !sent.almost_live) return "almost_live";
+
+    // One follow-up a week later if they still haven't connected, then never again.
+    if (
+      seller.listingCount > 0 &&
+      !seller.stripeOnboarded &&
+      sent.almost_live !== undefined &&
+      !sent.stripe_reminder &&
+      now - sent.almost_live >= 7 * DAY_MS &&
+      !within(sent.listing_checkin, 2)
+    ) {
+      return "stripe_reminder";
+    }
   }
 
   const startedAt = sent.live ?? sent.almost_live;
@@ -50,6 +62,7 @@ export function nextSellerMilestone(seller: SellerProgress, now: number): Seller
     !within(startedAt, 2) &&
     // Leave them alone while they're packing their first order.
     !within(sent.first_order, 3) &&
+    !within(sent.stripe_reminder, 2) &&
     (seller.listingCount >= 3 ||
       (seller.firstListingAt !== null && now - seller.firstListingAt >= 7 * DAY_MS))
   ) {
