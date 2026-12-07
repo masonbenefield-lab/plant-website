@@ -3638,6 +3638,8 @@ export async function sendTradeDeclined({
 // for who gets what, when). Not marketing, so they ignore email_marketing_opt_in and have
 // their own opt-out. Replies go to a real inbox because two of them ask for feedback.
 
+// Sent from the feedback inbox itself so "noreply" doesn't discourage replies.
+const FEEDBACK_FROM = "Plantet <feedback@plantet.shop>";
 const FEEDBACK_REPLY_TO = "feedback@plantet.shop";
 
 export const SELLER_MILESTONES = [
@@ -3779,7 +3781,7 @@ export async function sendSellerMilestoneEmail({
   const { subject, html } = buildSellerMilestoneEmail({ milestone, username, displayName, userId });
   const resend = getResend();
   const { error } = await resend.emails.send({
-    from: FROM,
+    from: FEEDBACK_FROM,
     replyTo: FEEDBACK_REPLY_TO,
     to: recipientEmail,
     subject,
