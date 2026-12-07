@@ -33,9 +33,11 @@ export function nextSellerMilestone(seller: SellerProgress, now: number): Seller
   }
 
   // A seller whose first sale beats the cron goes straight to the order emails.
-  if (seller.hasActiveListing && !seller.hasPaidOrder) {
-    if (seller.stripeOnboarded && !sent.live) return "live";
-    if (!seller.stripeOnboarded && !sent.live && !sent.almost_live) return "almost_live";
+  if (!seller.hasPaidOrder) {
+    if (seller.hasActiveListing && seller.stripeOnboarded && !sent.live) return "live";
+    // Any listing counts here, even one marked sold out: without Stripe nothing they
+    // list can be bought, so they need this nudge whatever its status.
+    if (seller.listingCount > 0 && !seller.stripeOnboarded && !sent.live && !sent.almost_live) return "almost_live";
   }
 
   const startedAt = sent.live ?? sent.almost_live;
